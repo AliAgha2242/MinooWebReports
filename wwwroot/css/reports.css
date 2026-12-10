@@ -764,3 +764,29 @@ body:has(.reports-result-workspace:fullscreen) { overflow:hidden; }
     color:var(--grid-muted,#86a4b8); background:transparent; cursor:pointer; font-size:10px;
 }
 .reports-combobox-clear:hover { color:var(--grid-text,#d8e9f3); }
+
+
+/* Row-level linked report action */
+.reports-operation-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--reports-accent, #6c8cff);
+    border-radius: 8px;
+    background: rgba(108, 140, 255, .12);
+    color: inherit;
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.reports-operation-button:hover:not(:disabled) {
+    background: rgba(108, 140, 255, .22);
+}
+.reports-operation-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
