@@ -2,6 +2,12 @@
 @{
     ViewData["Title"] = "نتیجه " + Model.Report.Name;
     var visibleColumns = Model.AllColumns.Where(column => !Model.HiddenColumns.Contains(column, StringComparer.OrdinalIgnoreCase)).ToList();
+    System.Text.Json.JsonElement? operation = null;
+    if (!string.IsNullOrWhiteSpace(Model.Report.OperationJson)) { try { operation = System.Text.Json.JsonDocument.Parse(Model.Report.OperationJson).RootElement.Clone(); } catch { operation = null; } }
+    var operationEnabled = operation.HasValue && operation.Value.TryGetProperty("targetReportId", out _);
+    var operationTargetId = operationEnabled ? operation!.Value.GetProperty("targetReportId").GetInt32() : 0;
+    var operationCaption = operationEnabled && operation!.Value.TryGetProperty("buttonText", out var captionElement) ? captionElement.GetString() ?? "مشاهده" : "مشاهده";
+    var operationMappings = operationEnabled && operation!.Value.TryGetProperty("mappings", out var mappingsElement) && mappingsElement.ValueKind == System.Text.Json.JsonValueKind.Array ? mappingsElement.EnumerateArray().ToArray() : Array.Empty<System.Text.Json.JsonElement>();
     var hasOperation = Model.Report.Operation is not null;
     var pagerStart = Math.Max(1, Model.Page - 2);
     var pagerEnd = Math.Min(Model.TotalPages, pagerStart + 4);
@@ -163,6 +169,7 @@
                         {
                             <th><div class="reports-th-title"><span class="reports-th-label">عملیات</span></div></th>
                         }
+                        @if (operationEnabled) { <th>عملیات</th> }
                     </tr>
                     <tr class="reports-filter-row">
                         @foreach (var column in visibleColumns)
