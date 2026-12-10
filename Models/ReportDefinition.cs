@@ -11,6 +11,7 @@ public sealed class ReportDefinition
     public bool NeedsPagination { get; set; }
     public int PageSize { get; set; } = 25;
     public bool UseDefaultServer { get; set; } = true;
+    public string? OperationJson { get; set; }
     public IReadOnlyList<decimal> ServerVahedeTejariSNs { get; set; } = [];
     public IReadOnlyList<ReportParameter> Parameters { get; set; } = [];
     public ReportOperationDefinition? Operation { get; set; }
