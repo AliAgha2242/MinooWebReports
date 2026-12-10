@@ -40,7 +40,7 @@ public sealed class ReportsController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Run(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Run(int id, Dictionary<string, string?>? values, CancellationToken cancellationToken)
     {
         var report = await reports.GetByIdAsync(id, cancellationToken);
         if (report is null)
@@ -74,6 +74,11 @@ public sealed class ReportsController(
         var initialValues = report.Parameters
             .Where(parameter => !string.IsNullOrWhiteSpace(parameter.DefaultValue))
             .ToDictionary(parameter => parameter.Name, parameter => GetDisplayDefault(parameter), StringComparer.OrdinalIgnoreCase);
+        foreach (var parameter in report.Parameters)
+        {
+            if (values is not null && values.TryGetValue(parameter.Name, out var suppliedValue))
+                initialValues[parameter.Name] = suppliedValue;
+        }
 
         return View(new ReportRunViewModel
         {
