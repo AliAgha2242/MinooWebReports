@@ -51,7 +51,7 @@ public sealed class SqlReportRepository(IConfiguration configuration) : IReportR
     {
         const string sql = """
             SELECT Id, Name, SourceType, SqlQuery, ExcelFileName,
-                   NeedsPagination, PageSize, UseDefaultServer, OperationJson,
+                   NeedsPagination, PageSize, UseDefaultServer,
                    CASE WHEN SourceType = 'Excel' THEN ExcelContent ELSE NULL END AS ExcelContent,
                    OperationConfigJson
             FROM dbo.ReportDefinitions
@@ -78,14 +78,13 @@ public sealed class SqlReportRepository(IConfiguration configuration) : IReportR
                     NeedsPagination = reader.GetBoolean(5),
                     PageSize = reader.IsDBNull(6) ? 25 : reader.GetInt32(6),
                     UseDefaultServer = reader.GetBoolean(7),
-                    OperationJson = reader.IsDBNull(8) ? null : reader.GetString(8),
-                    ExcelContent = reader.IsDBNull(9) ? null : reader.GetValue(9) switch
+                    ExcelContent = reader.IsDBNull(8) ? null : reader.GetValue(8) switch
                     {
                         byte[] bytes => bytes,
                         string base64 => Convert.FromBase64String(base64),
                         _ => throw new InvalidOperationException("نوع محتوای فایل Excel در دیتابیس پشتیبانی نمی‌شود.")
                     },
-                    Operation = reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<ReportOperationDefinition>(reader.GetString(10))
+                    Operation = reader.IsDBNull(9) ? null : JsonSerializer.Deserialize<ReportOperationDefinition>(reader.GetString(9))
                 };
             }
         }
