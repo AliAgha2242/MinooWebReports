@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "نتیجه " + Model.Report.Name;
     var visibleColumns = Model.AllColumns.Where(column => !Model.HiddenColumns.Contains(column, StringComparer.OrdinalIgnoreCase)).ToList();
+    var hasOperation = Model.Report.Operation is not null;
     var pagerStart = Math.Max(1, Model.Page - 2);
     var pagerEnd = Math.Min(Model.TotalPages, pagerStart + 4);
     pagerStart = Math.Max(1, pagerEnd - 4);
@@ -16,7 +17,7 @@
             ? "—"
             : Convert.ToString(row[column], System.Globalization.CultureInfo.CurrentCulture) ?? "—";
 }
-<main class="reports-result-page" data-report-grid data-report-id="@Model.Report.Id" data-grid-user="@(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "browser")" data-grid-theme="@Model.GridTheme">
+<main class="reports-result-page" data-linked-run-url="@Url.Action("Run", "Reports")" data-report-grid data-report-id="@Model.Report.Id" data-grid-user="@(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "browser")" data-grid-theme="@Model.GridTheme">
     <header class="reports-result-header">
         <a class="admin-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">M<span>•</span></span><span class="brand-copy"><strong>MINOO</strong><span>WEB REPORTS</span></span></a>
         <div class="reports-result-header-title">
@@ -140,6 +141,7 @@
                         var width = Model.ColumnWidths.TryGetValue(column, out var savedWidth) ? savedWidth : 160;
                         <col data-column="@column" style="width:@(width)px" />
                     }
+                    @if (hasOperation) { <col style="width:160px" /> }
                 </colgroup>
                 <thead>
                     <tr class="reports-table-heading-row">
@@ -157,6 +159,10 @@
                                 </div>
                             </th>
                         }
+                        @if (hasOperation)
+                        {
+                            <th><div class="reports-th-title"><span class="reports-th-label">عملیات</span></div></th>
+                        }
                     </tr>
                     <tr class="reports-filter-row">
                         @foreach (var column in visibleColumns)
@@ -165,12 +171,13 @@
                                 <input class="reports-column-filter" name="filters[@column]" value="@(Model.Filters.TryGetValue(column, out var filter) ? filter : "")" placeholder="فیلتر @DisplayColumn(column)" aria-label="فیلتر ستون @DisplayColumn(column)" />
                             </th>
                         }
+                        @if (hasOperation) { <th></th> }
                     </tr>
                 </thead>
                 <tbody>
                 @if (Model.Result.Rows.Count == 0)
                 {
-                    <tr><td colspan="@Math.Max(1, visibleColumns.Count)">داده‌ای برای نمایش وجود ندارد.</td></tr>
+                    <tr><td colspan="@(Math.Max(1, visibleColumns.Count) + (hasOperation ? 1 : 0))">داده‌ای برای نمایش وجود ندارد.</td></tr>
                 }
                 else
                 {
@@ -195,7 +202,7 @@
                                     {
                                         <td class="reports-group-indent-cell" aria-hidden="true"></td>
                                     }
-                                    <td colspan="@Math.Max(1, visibleColumns.Count - indentCount)">
+                                    <td colspan="@(Math.Max(1, visibleColumns.Count - indentCount) + (hasOperation ? 1 : 0))">
                                         <div class="reports-group-row-content">
                                             <span class="reports-group-level-badge">سطح @(level + 1)</span>
                                             <span class="reports-group-column">@DisplayColumn(groupColumn)</span>
@@ -208,7 +215,41 @@
                                 hasPreviousGroupValues[level] = true;
                             }
                         }
-                        <tr>@foreach (var column in visibleColumns) { <td>@DisplayCell(row, column)</td> }</tr>
+                        <tr>
+                            @foreach (var column in visibleColumns) { <td>@DisplayCell(row, column)</td> }
+                            @if (Model.Report.Operation is { } operation)
+                            {
+                                var linkedValues = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+                                var mappingValid = true;
+                                foreach (var mapping in operation.Mappings)
+                                {
+                                    if (string.Equals(mapping.SourceType, "Fixed", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        linkedValues[mapping.ParameterName] = mapping.SourceValue;
+                                    }
+                                    else if (row.Table.Columns.Contains(mapping.SourceValue))
+                                    {
+                                        var rawValue = row[mapping.SourceValue];
+                                        linkedValues[mapping.ParameterName] = rawValue is DBNull
+                                            ? string.Empty
+                                            : Convert.ToString(rawValue, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+                                    }
+                                    else
+                                    {
+                                        mappingValid = false;
+                                    }
+                                }
+                                <td>
+                                    <button type="button" class="reports-operation-button"
+                                            data-linked-report="@operation.TargetReportId"
+                                            data-linked-values="@System.Text.Json.JsonSerializer.Serialize(linkedValues)"
+                                            disabled="@(!mappingValid)"
+                                            title="@(mappingValid ? operation.ButtonText : "ستون مبدأ در خروجی گزارش پیدا نشد.")">
+                                        @operation.ButtonText
+                                    </button>
+                                </td>
+                            }
+                        </tr>
                     }
                 }
                 </tbody>
@@ -306,6 +347,41 @@
             if (!workspace) return;
 
             const page = workspace.closest("[data-report-grid]");
+            workspace.addEventListener("click", event => {
+                const button = event.target.closest("[data-linked-report]");
+                if (!button || !workspace.contains(button) || button.disabled) return;
+
+                let values;
+                try {
+                    values = JSON.parse(button.dataset.linkedValues || "{}");
+                } catch {
+                    window.alert("مقادیر عملیات گزارش معتبر نیستند.");
+                    return;
+                }
+
+                const form = document.createElement("form");
+                form.method = "post";
+                form.action = page.dataset.linkedRunUrl;
+                form.target = "_blank";
+                form.hidden = true;
+
+                const addHidden = (name, value) => {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = name;
+                    input.value = value ?? "";
+                    form.appendChild(input);
+                };
+
+                const token = workspace.querySelector('input[name="__RequestVerificationToken"]');
+                if (token) addHidden(token.name, token.value);
+                addHidden("id", button.dataset.linkedReport);
+                Object.entries(values).forEach(([name, value]) => addHidden(`submittedValues[${name}]`, value));
+
+                document.body.appendChild(form);
+                form.submit();
+                form.remove();
+            });
             workspace.addEventListener("change", event => {
                 const picker = event.target.closest("[data-grid-theme-picker]");
                 if (!picker) return;

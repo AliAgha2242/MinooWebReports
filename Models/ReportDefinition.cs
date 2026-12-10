@@ -13,4 +13,5 @@ public sealed class ReportDefinition
     public bool UseDefaultServer { get; set; } = true;
     public IReadOnlyList<decimal> ServerVahedeTejariSNs { get; set; } = [];
     public IReadOnlyList<ReportParameter> Parameters { get; set; } = [];
+    public ReportOperationDefinition? Operation { get; set; }
 }
