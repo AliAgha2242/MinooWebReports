@@ -85,7 +85,7 @@ public sealed class SqlReportRepository(IConfiguration configuration) : IReportR
                         string base64 => Convert.FromBase64String(base64),
                         _ => throw new InvalidOperationException("نوع محتوای فایل Excel در دیتابیس پشتیبانی نمی‌شود.")
                     },
-                    Operation = reader.IsDBNull(9) ? null : JsonSerializer.Deserialize<ReportOperationDefinition>(reader.GetString(9))
+                    Operation = reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<ReportOperationDefinition>(reader.GetString(10))
                 };
             }
         }
