@@ -141,7 +141,7 @@
                         var width = Model.ColumnWidths.TryGetValue(column, out var savedWidth) ? savedWidth : 160;
                         <col data-column="@column" style="width:@(width)px" />
                     }
-                    @if (hasOperation) { <col style="width:160px" /> }
+                    @if (hasOperation) { <col class="reports-operation-column" style="width:132px" /> }
                 </colgroup>
                 <thead>
                     <tr class="reports-table-heading-row">
@@ -161,9 +161,10 @@
                         }
                         @if (hasOperation)
                         {
-                            <th><div class="reports-th-title"><span class="reports-th-label">عملیات</span></div></th>
+                            <th class="reports-operation-heading" scope="col">
+                                <div class="reports-th-title"><span class="reports-th-label">عملیات</span></div>
+                            </th>
                         }
-                        @if (operationEnabled) { <th>عملیات</th> }
                     </tr>
                     <tr class="reports-filter-row">
                         @foreach (var column in visibleColumns)
@@ -172,7 +173,7 @@
                                 <input class="reports-column-filter" name="filters[@column]" value="@(Model.Filters.TryGetValue(column, out var filter) ? filter : "")" placeholder="فیلتر @DisplayColumn(column)" aria-label="فیلتر ستون @DisplayColumn(column)" />
                             </th>
                         }
-                        @if (hasOperation) { <th></th> }
+                        @if (hasOperation) { <th class="reports-operation-filter-cell"></th> }
                     </tr>
                 </thead>
                 <tbody>
@@ -240,7 +241,7 @@
                                         mappingValid = false;
                                     }
                                 }
-                                <td>
+                                <td class="reports-operation-cell">
                                     <button type="button" class="reports-operation-button"
                                             data-linked-report="@operation.TargetReportId"
                                             data-linked-values="@System.Text.Json.JsonSerializer.Serialize(linkedValues)"
