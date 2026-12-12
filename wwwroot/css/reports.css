@@ -790,3 +790,34 @@ body:has(.reports-result-workspace:fullscreen) { overflow:hidden; }
     opacity: .45;
     cursor: not-allowed;
 }
+
+
+/* Compact and consistently sized linked-report action column. */
+.reports-result-page .reports-data-table col.reports-operation-column { width:132px !important; min-width:132px; }
+.reports-result-page .reports-data-table th.reports-operation-heading,
+.reports-result-page .reports-data-table td.reports-operation-cell {
+    width:132px;
+    min-width:132px;
+    max-width:132px;
+    box-sizing:border-box;
+    text-align:center;
+}
+.reports-result-page .reports-data-table th.reports-operation-heading { white-space:nowrap; }
+.reports-result-page .reports-data-table td.reports-operation-cell { padding:7px 5px; }
+.reports-result-page .reports-operation-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:auto;
+    max-width:120px;
+    min-width:0;
+    min-height:27px;
+    padding:4px 8px;
+    border-radius:6px;
+    font-size:10px;
+    line-height:1.35;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
